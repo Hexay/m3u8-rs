@@ -467,7 +467,7 @@ fn media_playlist_from_tags(mut tags: Vec<MediaPlaylistTag>) -> MediaPlaylist {
 
 fn playlist_type(i: &[u8]) -> IResult<&[u8], MediaPlaylistType> {
     map_res(
-        tuple((map_res(is_not("\r\n"), str::from_utf8), take(1usize))),
+        tuple((map_res(is_not("\r\n"), str::from_utf8), opt(take(1usize)))),
         |(typ, _)| MediaPlaylistType::from_str(typ),
     )(i)
 }
@@ -603,7 +603,7 @@ fn ext_tag(i: &[u8]) -> IResult<&[u8], ExtTag> {
             map_res(is_not("\r\n:"), from_utf8_slice),
             opt(char(':')),
             opt(map_res(is_not("\r\n"), from_utf8_slice)),
-            take(1usize),
+            opt(take(1usize)),
         )),
         |(_, tag, _, rest, _)| ExtTag { tag, rest },
     )(i)
@@ -613,7 +613,7 @@ fn comment_tag(i: &[u8]) -> IResult<&[u8], Option<String>> {
     map(
         pair(
             preceded(char('#'), opt(map_res(is_not("\r\n"), from_utf8_slice))),
-            take(1usize),
+            opt(take(1usize)),
         ),
         |(text, _)| text,
     )(i)

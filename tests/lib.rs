@@ -470,3 +470,19 @@ fn parsing_binary_data_should_fail_cleanly() {
 
     assert!(res.is_err());
 }
+
+#[test]
+fn last_line_without_newline() {
+    let master = "#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=100\nlow.m3u8\n";
+    for end in ["# end", "#", "#EXT-X-CUSTOM:1"] {
+        let playlist = parse_master_playlist_res(format!("{master}{end}").as_bytes()).unwrap();
+        assert_eq!(playlist.variants[0].uri, "low.m3u8", "{end}");
+    }
+
+    let media = "#EXTM3U\n#EXT-X-TARGETDURATION:5\n#EXTINF:5,\na.ts\n";
+    for end in ["# end", "#", "#EXT-X-CUE-IN", "#EXT-X-PLAYLIST-TYPE:VOD"] {
+        let playlist = parse_media_playlist_res(format!("{media}{end}").as_bytes()).unwrap();
+        assert_eq!(playlist.segments.len(), 1, "{end}");
+        assert_eq!(playlist.playlist_type.is_some(), end.ends_with("VOD"));
+    }
+}
