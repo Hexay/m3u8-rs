@@ -470,3 +470,32 @@ fn parsing_binary_data_should_fail_cleanly() {
 
     assert!(res.is_err());
 }
+
+#[test]
+fn empty_quoted_attributes() {
+    let playlist = parse_master_playlist_res(
+        b"#EXTM3U
+#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"a\",LANGUAGE=\"\",NAME=\"English\",URI=\"en.m3u8\"
+#EXT-X-STREAM-INF:BANDWIDTH=100,CODECS=\"avc1\"
+low.m3u8
+#EXT-X-STREAM-INF:BANDWIDTH=200,CODECS=\"\"
+high.m3u8
+",
+    )
+    .unwrap();
+
+    assert_eq!(playlist.alternatives.len(), 1);
+    assert_eq!(playlist.alternatives[0].language.as_deref(), Some(""));
+    let variants: Vec<_> = playlist
+        .variants
+        .iter()
+        .map(|v| (v.bandwidth, v.uri.as_str(), v.codecs.as_deref()))
+        .collect();
+    assert_eq!(
+        variants,
+        [
+            (100, "low.m3u8", Some("avc1")),
+            (200, "high.m3u8", Some(""))
+        ]
+    );
+}

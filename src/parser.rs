@@ -1,5 +1,5 @@
 use nom::branch::alt;
-use nom::bytes::complete::{is_a, is_not, tag, take, take_until, take_while1};
+use nom::bytes::complete::{is_a, is_not, tag, take, take_until, take_while, take_while1};
 use nom::character::complete::{
     char, digit1, line_ending, multispace0, none_of, not_line_ending, space0,
 };
@@ -708,7 +708,7 @@ fn key_value_pair(i: &[u8]) -> IResult<&[u8], (String, QuotedOrUnquoted)> {
 fn quoted(i: &[u8]) -> IResult<&[u8], QuotedOrUnquoted> {
     delimited(
         char('\"'),
-        map_res(is_not("\""), quoted_from_utf8_slice),
+        map_res(take_while(|c| c != b'"'), quoted_from_utf8_slice),
         char('\"'),
     )(i)
 }
